@@ -128,13 +128,14 @@ jobs:
           set -e
           cd artefatos/*/
           cat > notas.md <<'NOTAS'
-          Instalador do S-Cyber para Windows 10/11 (64 bits), construído e testado pelo CI deste repositório
+          Instalador do S-Cyber para Windows 10/11 (64 bits), construído e testado pelo CI do S-Cyber
           (instalação por usuário, abertura pelo atalho, atualização e desinstalação preservando os dados).
 
           - Baixe `SCyberPM-Setup-*.exe` e confira o SHA-256 com o `SHA256SUMS.txt`.
           - O instalador ainda não é assinado: o SmartScreen pode avisar (Mais informações > Executar assim mesmo).
-          - Passo a passo: docs/GUIA_WINDOWS_INSTALADOR.md. Ativação: peça a licença a um administrador.
-          - Pré-lançamento do S-Cyber 2.0: homologado apenas no Windows; veja docs/AUDITORIA_S-CYBER_2.0.md.
+          - Na instalação, leia e aceite os Termos de Uso e a Política de Privacidade.
+          - Ativação: na primeira abertura, use "Enviar pedido por e-mail" (scybersuporte@gmail.com).
+          - Homologado apenas no Windows.
           NOTAS
           if gh release view "$GITHUB_REF_NAME" --repo "$GITHUB_REPOSITORY" >/dev/null 2>&1; then
             # Release já criada pelo site: só anexa (ou substitui) o instalador e o hash.
@@ -154,11 +155,20 @@ jobs:
             echo "::warning::Segredo DIST_TOKEN ausente: Release NÃO copiada para ${DESTINO}."
             exit 0
           fi
+          # Mesmo status da Release daqui: versão normal aqui = versão normal (e "Latest") lá
+          pre=$(GH_TOKEN="${{ github.token }}" gh release view "$GITHUB_REF_NAME" --repo "$GITHUB_REPOSITORY" \
+                --json isPrerelease --jq .isPrerelease 2>/dev/null || echo true)
+          if [ "$pre" = "true" ]; then status="--prerelease"; else status="--latest"; fi
           export GH_TOKEN="${DIST_TOKEN}"
           cd artefatos/*/
           if gh release view "$GITHUB_REF_NAME" --repo "$DESTINO" >/dev/null 2>&1; then
             gh release upload "$GITHUB_REF_NAME" SCyberPM-Setup-*.exe SHA256SUMS.txt --repo "$DESTINO" --clobber
+            if [ "$pre" = "true" ]; then
+              gh release edit "$GITHUB_REF_NAME" --repo "$DESTINO" --prerelease
+            else
+              gh release edit "$GITHUB_REF_NAME" --repo "$DESTINO" --prerelease=false --latest
+            fi
           else
             gh release create "$GITHUB_REF_NAME" SCyberPM-Setup-*.exe SHA256SUMS.txt --repo "$DESTINO" \
-              --title "S-Cyber $GITHUB_REF_NAME" --notes-file notas.md --prerelease
+              --title "S-Cyber $GITHUB_REF_NAME" --notes-file notas.md $status
           fi
