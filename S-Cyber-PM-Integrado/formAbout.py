@@ -512,6 +512,7 @@ class FormAbout(tk.Toplevel):
         abas.add(self._aba_componentes(abas), text="Componentes")
         abas.add(self._aba_sistemas(abas), text="Sistemas compatíveis")
         abas.add(self._aba_instalacao(abas), text="Instalação")
+        abas.add(self._aba_creditos(abas), text="Créditos")
         self.abas = abas
 
     def _aba_sobre(self, pai):
@@ -533,6 +534,30 @@ class FormAbout(tk.Toplevel):
 
         ttk.Label(aba, text=APP_COPYRIGHT + ". Todos os direitos reservados.",
                   foreground="#606060").pack(anchor="w", side="bottom")
+        return aba
+
+    def _aba_creditos(self, pai):
+        """Mantém os créditos da equipe separados da autoria do módulo NIST."""
+        aba = ttk.Frame(pai, padding=18)
+        titulo = ("Segoe UI", 12, "bold")
+        ttk.Label(aba, text="Equipe S-Cyber", font=titulo).pack(pady=(8, 5))
+        ttk.Label(aba, text=APP_TITULARES,
+                  wraplength=self.LARGURA - 100, justify="center").pack()
+        ttk.Separator(aba, orient="horizontal").pack(fill="x", padx=60, pady=20)
+        ttk.Label(aba, text="Módulo S-Cyber NIST Intelligence",
+                  font=titulo).pack(pady=(0, 12))
+
+        # Importação local para carregar a imagem apenas na janela Sobre.
+        credito = "Desenvolvido por Gabriel Silveira Lima"
+        try:
+            from assinatura_nist import ASSINATURA_PNG_B64
+            self._assinatura_nist = tk.PhotoImage(
+                master=aba, data=ASSINATURA_PNG_B64, format="png")
+        except (ImportError, tk.TclError):
+            ttk.Label(aba, text=credito).pack()
+        else:
+            tk.Label(aba, text=credito, image=self._assinatura_nist,
+                     bg="white", bd=0, highlightthickness=0).pack()
         return aba
 
     def _tabela(self, pai, colunas, linhas):
